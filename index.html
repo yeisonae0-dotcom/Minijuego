@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Escape the Balls - Space Edition</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: #020617;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Canvas de Fondo Cósmico Mejorado */
+        #spaceBackground {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            transform: translateZ(0);
+        }
+
+        /* Barra superior HUD */
+        .top-hud {
+            position: absolute;
+            top: 12px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 12px;
+            z-index: 10;
+        }
+        .hud-left-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .hud-btn {
+            background: rgba(30, 41, 59, 0.8);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            padding: 8px 12px;
+            font-size: 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            transition: transform 0.1s ease;
+            will-change: transform;
+        }
+        .hud-btn:active {
+            transform: scale(0.92);
+        }
+        .coins-display {
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(234, 179, 8, 0.4);
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-weight: bold;
+            color: #facc15;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.1s ease;
+            will-change: transform;
+        }
+        .coins-display:active {
+            transform: scale(0.95);
+        }
+
+        /* BOTÓN LISTA MONEDAS */
+        .lista-monedas-btn {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(168, 85, 247, 0.5);
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-weight: bold;
+            color: #c084fc;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            font-size: 12px;
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.1s ease;
+            will-change: transform;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .lista-monedas-btn:active {
+            transform: scale(0.95);
+            background: rgba(168, 85, 247, 0.2);
+        }
+
+        /* Título de Nivel Estilizado */
+        .neon-level-title {
+            margin: 4px 0;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #f8fafc;
+            text-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+        }
+
+        #menu-screen, #game-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            width: 100%;
+            height: 100%;
+            justify-content: center;
+            padding-top: 20px;
+        }
+        #game-screen {
+            display: none;
+        }
+
+        /* Contenedor de niveles optimizado */
+        .grid-container-wrapper {
+            max-height: 380px;
+            overflow-y: auto;
+            padding: 12px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+            margin-top: 10px;
+            width: 90%;
+            max-width: 360px;
+            touch-action: pan-y;
+            -webkit-overflow-scrolling: touch;
+        }
+        .grid-container-wrapper::-webkit-scrollbar {
+            width: 6px;
+        }
+        .grid-container-wrapper::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 4px;
+        }
+        
+        .grid-niveles {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            padding: 4px;
+        }
+        .nivel-btn {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            aspect-ratio: 1;
+            font-size: 15px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.1s;
+            will-change: transform;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .nivel-btn:hover:not(.bloqueado) {
+            background: #38bdf8;
+            color: #0f172a;
+            border-color: #38bdf8;
+            transform: scale(1.05);
+        }
+        .bloqueado {
+            background: #0f172a;
+            border-color: #1e293b;
+            color: #475569;
+            cursor: not-allowed;
+        }
+
+        canvas.game-canvas {
+            background: rgba(2, 6, 23, 0.75);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+            border-radius: 14px;
+            border: 2px solid rgba(56, 189, 248, 0.4);
+            margin-top: 8px;
+            touch-action: none;
+            transform: translateZ(0);
+        }
+
+        /* Paneles de Contadores Holográficos */
+        .hud-stats-container {
+            display: flex;
+            gap: 12px;
+            margin: 6px 0 8px 0;
+        }
+        .stat-badge {
+            background: rgba(30, 41, 59, 0.75);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 12px;
+            padding: 6px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            backdrop-filter: blur(6px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+        .stat-badge.timer-badge {
+            border-color: rgba(244, 63, 94, 0.4);
+        }
+        .stat-icon {
+            font-size: 16px;
+        }
+        .stat-text {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 600;
+            text-align: left;
+            text-transform: uppercase;
+        }
+        .stat-value {
+            font-size: 15px;
+            font-weight: bold;
+            color: #38bdf8;
+            text-align: left;
+        }
+        .timer-badge .stat-value {
+            color: #fb7185;
+        }
+
+        .btn-accion {
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(244, 63, 94, 0.4);
+            transition: transform 0.1s;
+            will-change: transform;
+            margin-top: 10px;
+        }
+        .btn-accion:active {
+            transform: scale(0.95);
+        }
+
+        /* Paneles Modales superpuestos */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(2, 6, 23, 0.85);
+            backdrop-filter: blur(8px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .modal-box {
+            background: #0f172a;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            border-radius: 20px;
+            width: 90%;
+            max-width: 360px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(56, 189, 248, 0.1);
+            text-align: center;
+        }
+        .close-x {
+            position: absolute;
+            top: 14px; right: 18px;
+            font-size: 22px;
+            font-weight: bold;
+            color: #fb7185;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+        .close-x:active { transform: scale(0.9); }
+        .modal-title {
+            font-size: 18px;
+            margin-top: 0;
+            margin-bottom: 16px;
+            color: #38bdf8;
+            font-weight: 700;
+        }
+        .menu-opcion {
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            padding: 12px;
+            margin: 6px 0;
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: 600;
+            font-size: 14px;
+            transition: background 0.1s, color 0.1s;
+        }
+        .menu-opcion:hover {
+            background: #38bdf8;
+            color: #0f172a;
+            border-color: #38bdf8;
+        }
+        textarea, input[type="text"], input[type="password"] {
+            width: 100%;
+            background: #020617;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #fff;
+            border-radius: 10px;
+            padding: 10px;
+            font-family: inherit;
+            margin-bottom: 12px;
+            text-align: left;
+            font-size: 14px;
+            outline: none;
+        }
+        textarea:focus, input:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.3);
+        }
+        textarea { height: 90px; resize: none; }
+        input[type="text"], input[type="password"] { height: 42px; }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .modal-buttons button {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            font-size: 14px;
+            transition: opacity 0.1s;
+        }
+        .btn-cancelar { background: #334155; color: #f8fafc; }
+        .btn-enviar { background: #38bdf8; color: #0f172a; }
+        .btn-reset { background: #f43f5e; color: #fff; }
+
+        /* Estilos específicos para la Lista de Monedas Global (Top 10) */
+        .ranking-container {
+            max-height: 240px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-right: 2px;
+            text-align: left;
+            -webkit-overflow-scrolling: touch;
+        }
+        .ranking-container::-webkit-scrollbar { width: 4px; }
+        .ranking-container::-webkit-scrollbar-thumb { background: #c084fc; border-radius: 4px; }
+
+        .ranking-item {
+            background: #1e293b;
+            border: 1px solid rgba(168, 85, 247, 0.25);
+            padding: 8px 12px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+        }
+        .ranking-item.is-user {
+            border-color: #facc15;
+            background: rgba(250, 204, 21, 0.08);
+        }
+
+        /* Notificación emergente flotante */
+        #toast-notification {
+            position: fixed;
+            top: -70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #38bdf8;
+            color: #0f172a;
+            padding: 10px 22px;
+            border-radius: 12px;
+            font-weight: bold;
+            box-shadow: 0 6px 20px rgba(56,255,255,0.4);
+            transition: top 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 1000;
+            text-align: center;
+            font-size: 14px;
+            will-change: top;
+        }
+        #toast-notification.show { top: 24px; }
+
+        /* Pestañas de la tienda */
+        .shop-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 14px;
+        }
+        .tab-btn {
+            flex: 1;
+            background: #1e293b;
+            color: #94a3b8;
+            border: 1px solid rgba(255,255,255,0.05);
+            padding: 10px;
+            font-size: 12px;
+            font-weight: bold;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.1s, color 0.1s;
+        }
+        .tab-btn.active {
+            background: #38bdf8;
+            color: #0f172a;
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            max-height: 220px;
+            overflow-y: auto;
+            margin-bottom: 5px;
+            text-align: left;
+            padding-right: 2px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .shop-grid::-webkit-scrollbar { width: 3px; }
+        .shop-grid::-webkit-scrollbar-thumb { background: #38bdf8; border-radius: 4px; }
+
+        .shape-item {
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 12px 10px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 13px;
+            transition: transform 0.1s, border-color 0.1s;
+            will-change: transform;
+        }
+        .shape-item.unlocked { border-color: rgba(56, 189, 248, 0.5); }
+        .shape-item.selected { border-color: #facc15; background: rgba(250, 204, 21, 0.08); box-shadow: 0 0 10px rgba(250, 204, 21, 0.15); }
+    </style>
+</head>
+<body>
+
+    <!-- CANVAS DE FONDO -->
+    <canvas id="spaceBackground"></canvas>
+
+    <!-- BARRA SUPERIOR HUD -->
+    <div class="top-hud">
+        <div class="hud-left-group">
+            <button class="hud-btn" onclick="abrirPanelAjustes()">⚙️</button>
+            <div class="coins-display" id="btnMonedasSecreto">🪙 <span id="txtMonedas">0</span></div>
+            <div class="lista-monedas-btn" onclick="abrirListaMonedas()">COIN LEADERBOARD</div>
+        </div>
+        <button class="hud-btn" onclick="abrirPanelTienda()">🔷</button>
+    </div>
+
+    <!-- NOTIFICACIÓN FLOTANTE -->
+    <div id="toast-notification">Notification</div>
+
+    <!-- MENÚ DE NIVELES -->
+    <div id="menu-screen">
+        <h1 style="margin: 4px 0; font-size: 22px; text-shadow: 0 0 12px rgba(56, 189, 248, 0.5); font-weight: 800;">🔵 ESCAPE THE BALLS 🔴</h1>
+        <p style="font-size:12px; margin:4px 0 8px 0; color: #94a3b8;">Swipe down to see all levels.</p>
+        <div class="grid-container-wrapper" id="gridWrapper">
+            <div class="grid-niveles" id="gridNiveles"></div>
+        </div>
+        <button class="btn-accion" style="background:#1e293b; border: 1px solid rgba(56, 189, 248, 0.4); color:#38bdf8; box-shadow: none;" onclick="reiniciarProgreso()">Reset Progress</button>
+    </div>
+
+    <!-- PANTALLA DE JUEGO -->
+    <div id="game-screen">
+        <h1 class="neon-level-title" id="tituloNivel">Level 1</h1>
+        
+        <div class="hud-stats-container">
+            <div class="stat-badge">
+                <span class="stat-icon">🔴</span>
+                <div>
+                    <div class="stat-text">Enemies</div>
+                    <div class="stat-value" id="txtRojas">1</div>
+                </div>
+            </div>
+            <div class="stat-badge timer-badge">
+                <span class="stat-icon">⏱️</span>
+                <div>
+                    <div class="stat-text">Time</div>
+                    <div class="stat-value" id="txtTiempo">5s</div>
+                </div>
+            </div>
+        </div>
+
+        <canvas class="game-canvas" id="gameCanvas" width="360" height="360"></canvas>
+        <button class="btn-accion" onclick="volverAlMenu()">Back to Menu</button>
+    </div>
+
+    <!-- PANEL LISTA DE MONEDAS (TOP 10 MUNDIAL) -->
+    <div class="modal-overlay" id="modalListaMonedas">
+        <div class="modal-box" style="max-width: 380px;">
+            <h3 class="modal-title" style="color: #c084fc; font-size: 16px;">🏆 COIN LEADERBOARD</h3>
+            <p style="font-size: 11px; color: #94a3b8; margin-bottom: 12px;">Global Top 10 in real-time:</p>
+            <div class="ranking-container" id="rankingListContainer"></div>
+            <button class="btn-enviar" style="background: #c084fc; color: #0f172a; margin-top: 5px;" onclick="cerrarModales()">CLOSE</button>
+        </div>
+    </div>
+
+    <!-- PANEL DE LOGIN SECRETO (ADMIN) -->
+    <div class="modal-overlay" id="modalLoginSecreto">
+        <div class="modal-box">
+            <span class="close-x" onclick="cerrarModales()">×</span>
+            <h3 class="modal-title" style="color: #facc15;">Admin Access</h3>
+            <div style="text-align: left; font-size: 12px; margin-bottom: 4px; color: #94a3b8;">Username:</div>
+            <input type="text" id="inputUsername" placeholder="Enter your username...">
+            <div style="text-align: left; font-size: 12px; margin-bottom: 4px; color: #94a3b8;">Password:</div>
+            <input type="password" id="inputPassword" placeholder="Enter your password...">
+            <div class="modal-buttons">
+                <button class="btn-cancelar" onclick="cerrarModales()">Cancel</button>
+                <button class="btn-enviar" onclick="verificarLoginAdmin()">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL DE CONTROL ADMIN -->
+    <div class="modal-overlay" id="modalPanelAdmin">
+        <div class="modal-box">
+            <span class="close-x" onclick="cerrarModales()">×</span>
+            <h3 class="modal-title" style="color: #4ade80;">Creator Panel: yeison_ae</h3>
+            <p style="font-size: 12px; color: #94a3b8; margin-bottom: 14px;">You have full control over your resources and levels.</p>
+            <div class="menu-opcion" onclick="darMonedasExtra()">Add +1,000 Coins 🪙</div>
+            <div class="menu-opcion" onclick="desbloquearTodosNiveles()">Unlock 50 Levels 🔓</div>
+            <div class="menu-opcion" onclick="desbloquearTodoTienda()">Unlock Shop 🔷</div>
+        </div>
+    </div>
+
+    <!-- PANEL DE DERROTA -->
+    <div class="modal-overlay" id="modalDerrota">
+        <div class="modal-box">
+            <h3 class="modal-title" style="color:#fb7185;">YOU LOST!</h3>
+            <p style="font-size: 13px; margin-bottom: 20px; color: #94a3b8;">The enemy balls caught you. Try again!</p>
+            <div class="modal-buttons">
+                <button class="btn-cancelar" onclick="volverAlMenu()">MENU</button>
+                <button class="btn-enviar" onclick="reiniciarNivelActual()">RETRY</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL DE VICTORIA -->
+    <div class="modal-overlay" id="modalVictoria">
+        <div class="modal-box">
+            <h3 class="modal-title" style="color:#4ade80;">LEVEL CLEARED!</h3>
+            <p id="txtPremioNivel" style="font-size: 13px; margin-bottom: 20px; color: #94a3b8;">You earned +100 🪙!</p>
+            <div class="modal-buttons" style="flex-direction: column; gap: 8px;">
+                <button class="btn-enviar" onclick="siguienteNivel()">NEXT LEVEL</button>
+                <div style="display: flex; gap: 10px; width: 100%;">
+                    <button class="btn-cancelar" onclick="volverAlMenu()">MENU</button>
+                    <button class="btn-reset" onclick="reiniciarNivelActual()">REPLAY</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL AJUSTES -->
+    <div class="modal-overlay" id="modalAjustes">
+        <div class="modal-box">
+            <span class="close-x" onclick="cerrarModales()">×</span>
+            <h3 class="modal-title">Settings & Help</h3>
+            <div class="menu-opcion" onclick="abrirSubPanel('color')">Change enemy color</div>
+            <div class="menu-opcion" onclick="abrirSubPanel('problema')">Report a problem</div>
+            <div class="menu-opcion" onclick="abrirSubPanel('bug')">Report a bug</div>
+            <div class="menu-opcion" onclick="abrirSubPanel('experiencia')">Share your experience</div>
+        </div>
+    </div>
+
+    <!-- SUBPANEL: COLOR -->
+    <div class="modal-overlay" id="modalColor">
+        <div class="modal-box">
+            <span class="close-x" onclick="cerrarModales()">×</span>
+            <h3 class="modal-title">Enemy Color</h3>
+            <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 15px; justify-content: center;">
+                <div style="display: flex; flex-direction: column; gap: 8px;">
+                    <button style="background:#ff2244; width:35px; height:35px; border-radius:50%; border:none; cursor:pointer;" onclick="seleccionarColorRapido('#ff2244')"></button>
+                    <button style="background:#ff8800; width:35px; height:35px; border-radius:50%; border:none; cursor:pointer;" onclick="seleccionarColorRapido('#ff8800')"></button>
+                    <button style="background:#cc00ff; width:35px; height:35px; border-radius:50%; border:none; cursor:pointer;" onclick="seleccionarColorRapido('#cc00ff')"></button>
+                    <button style="background:#00ff66; width:35px; height:35px; border-radius:50%; border:none; cursor:pointer;" onclick="seleccionarColorRapido('#00ff66')"></button>
+                </div>
+                <div style="display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                    <label style="font-size:12px; margin-bottom:5px; color: #94a3b8;">Custom:</label>
+                    <input type="color" id="pickerColorRojas" value="#ff2244" style="width: 70px; height: 38px; border:none; background:none; cursor:pointer;">
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="btn-reset" onclick="restablecerColor()">Reset</button>
+                <button class="btn-enviar" onclick="aceptarColor()">Accept</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUBPANEL: PROBLEMA -->
+    <div class="modal-overlay" id="modalProblema">
+        <div class="modal-box">
+            <span class="close-x" onclick="cerrarModales()">×</span>
+            <h3 class="modal-title">Report a Problem</h3>
+            <textarea id="txtAreaProblema" placeholder="Describe the issue..."></textarea>
+            <div class="modal-buttons">
+                <button class="btn-cancelar" onclick="cerrarModales()">Close</button>
+                <button class="btn-enviar" onclick="enviarReporteProblema()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUBPANEL: BUG -->
+    <div class="modal-overlay" id="modalBug">
+        <div class="modal-box">
+            <span class="close-x" onclick="cerrarModales()">×</span>
+            <h3 class="modal-title">Report a Bug</h3>
+            <textarea id="txtAreaBug" placeholder="Describe the bug found..."></textarea>
+            <div class="modal-buttons">
+                <button class="btn-cancelar" onclick="cerrarModales()">Close</button>
+                <button class="btn-enviar" onclick="enviarReporteBug()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUBPANEL: EXPERIENCIA -->
+    <div class="modal-overlay" id="modalExperiencia">
+        <div class="modal-box">
+            <span class="close-x" onclick="cerrarModales()">×</span>
+            <h3 class="modal-title">Your Experience</h3>
+            <textarea id="txtAreaExperiencia" placeholder="Tell us what you think about the game..."></textarea>
+            <div class="modal-buttons">
+                <button class="btn-cancelar" onclick="cerrarModales()">Close</button>
+                <button class="btn-enviar" onclick="enviarExperiencia()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANEL TIENDA -->
+    <div class="modal-overlay" id="modalTienda">
+        <div class="modal-box">
+            <span class="close-x" onclick="cerrarModales()">×</span>
+            <h3 class="modal-title">Custom Shop</h3>
+            
+            <div class="shop-tabs">
+                <button class="tab-btn active" id="btnTabFormas" onclick="cambiarPestanaTienda('formas')">Shapes / Color</button>
+                <button class="tab-btn" id="btnTabRastros" onclick="cambiarPestanaTienda('rastros')">Trails</button>
+            </div>
+
+            <div id="seccionFormas">
+                <div style="margin-bottom: 8px; text-align: center;">
+                    <label style="font-size: 12px; color: #94a3b8;">Your Ball Color:</label><br>
+                    <input type="color" id="pickerColorJugador" value="#38bdf8" style="width: 50px; height: 26px; border:none; background:none; cursor:pointer; margin-top:3px;" onchange="cambiarColorJugador(this.value)">
+                </div>
+                <p style="font-size: 11px; margin: 3px 0; text-align: center; color: #facc15;">Choose a shape (1500 🪙):</p>
+                <div class="shop-grid" id="gridFormas"></div>
+            </div>
+
+            <div id="seccionRastros" style="display: none;">
+                <p style="font-size: 11px; margin: 3px 0; text-align: center; color: #facc15;">Equip or buy trails:</p>
+                <div class="shop-grid" id="gridRastros"></div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- FONDO CÓSMICO CON RENDIMIENTO ESTABLE 60 FPS ---
+    const bgCanvas = document.getElementById("spaceBackground");
+    const bgCtx = bgCanvas.getContext("2d", { alpha: false });
+
+    function ajustarCanvasFondo() {
+        bgCanvas.width = window.innerWidth;
+        bgCanvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", ajustarCanvasFondo);
+    ajustarCanvasFondo();
+
+    let estrellasFondo = [];
+    let nebulosas = [];
+
+    for (let i = 0; i < 50; i++) {
+        estrellasFondo.push({
+            x: Math.random() * bgCanvas.width,
+            y: Math.random() * bgCanvas.height,
+            size: Math.random() * 2 + 0.4,
+            speed: Math.random() * 0.3 + 0.1,
+            alpha: Math.random() * 0.7 + 0.3
+        });
+    }
+
+    for (let i = 0; i < 2; i++) {
+        nebulosas.push({
+            x: Math.random() * bgCanvas.width,
+            y: Math.random() * bgCanvas.height,
+            radius: Math.random() * 150 + 100,
+            color: i === 0 ? "rgba(56, 189, 248, 0.02)" : "rgba(168, 85, 247, 0.02)"
+        });
+    }
+
+    function animarFondoEstrellas() {
+        bgCtx.fillStyle = "#020617";
+        bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+        nebulosas.forEach(neb => {
+            let grad = bgCtx.createRadialGradient(neb.x, neb.y, 10, neb.x, neb.y, neb.radius);
+            grad.addColorStop(0, neb.color);
+            grad.addColorStop(1, "transparent");
+            bgCtx.fillStyle = grad;
+            bgCtx.beginPath();
+            bgCtx.arc(neb.x, neb.y, neb.radius, 0, Math.PI * 2);
+            bgCtx.fill();
+        });
+
+        estrellasFondo.forEach(star => {
+            bgCtx.globalAlpha = star.alpha;
+            bgCtx.fillStyle = "#ffffff";
+            bgCtx.beginPath();
+            bgCtx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+            bgCtx.fill();
+
+            star.y += star.speed;
+            if (star.y > bgCanvas.height) {
+                star.y = 0;
+                star.x = Math.random() * bgCanvas.width;
+            }
+        });
+
+        bgCtx.globalAlpha = 1.0;
+        requestAnimationFrame(animarFondoEstrellas);
+    }
+    animarFondoEstrellas();
+
+
+    // --- LÓGICA DEL JUEGO CON DELTA TIME (60 FPS FLUIDEZ ABSOLUTA) ---
+    const menuScreen = document.getElementById("menu-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const gridNiveles = document.getElementById("gridNiveles");
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d", { alpha: false });
+
+    const tituloNivel = document.getElementById("tituloNivel");
+    const txtRojas = document.getElementById("txtRojas");
+    const txtTiempo = document.getElementById("txtTiempo");
+    const txtMonedas = document.getElementById("txtMonedas");
+    const toastEl = document.getElementById("toast-notification");
+
+    let nivelActual = 1;
+    let nivelMaxDesbloqueado = parseInt(localStorage.getItem("escape_max_nivel")) || 1;
+    let monedas = parseInt(localStorage.getItem("escape_monedas")) || 0;
+    txtMonedas.innerText = monedas;
+
+    let colorEnemigas = localStorage.getItem("escape_color_rojas") || "#ff2244";
+    let colorJugador = localStorage.getItem("escape_color_jugador") || "#38bdf8";
+    let formaJugador = localStorage.getItem("escape_forma_jugador") || "circulo";
+    let formasDesbloqueadas = JSON.parse(localStorage.getItem("escape_formas_desbloqueadas")) || ["circulo"];
+
+    let rastroActual = localStorage.getItem("escape_rastro_actual") || "polvo_espacial";
+    let rastrosDesbloqueadas = JSON.parse(localStorage.getItem("escape_rastros_desbloqueadas")) || ["normal", "polvo_espacial"];
+
+    const listaFormas = [
+        { id: "circulo", nombre: "Classic Circle" },
+        { id: "cuadrado", nombre: "Space Square" },
+        { id: "triangulo", nombre: "Laser Triangle" },
+        { id: "estrella", nombre: "Nova Star" },
+        { id: "hexágono", nombre: "Core Hexagon" }
+    ];
+
+    const listaRastros = [
+        { id: "normal", nombre: "No Trail", precio: 0 },
+        { id: "polvo_espacial", nombre: "Space Dust 🌌", precio: 500 },
+        { id: "fuego", nombre: "Fire Trail", precio: 800 },
+        { id: "neon_morado", nombre: "Purple Neon", precio: 1000 },
+        { id: "verde_toxico", nombre: "Toxic Green", precio: 1200 },
+        { id: "rainbow", nombre: "Rainbow 🌈", precio: 2000 }
+    ];
+
+    const nombresMundialesBase = [
+        { nombre: "ShadowPro99", monedas: 24500 },
+        { nombre: "ApexLegend", monedas: 19800 },
+        { nombre: "CyberNinja", monedas: 15400 },
+        { nombre: "NovaX", monedas: 12100 },
+        { nombre: "StellarGamer", monedas: 9500 },
+        { nombre: "Vortex_FF", monedas: 7200 },
+        { nombre: "NeonPulse", monedas: 5800 },
+        { nombre: "Zoe_Space", monedas: 4300 },
+        { nombre: "TitanPlayer", monedas: 3100 },
+        { nombre: "AlphaStar", monedas: 2200 }
+    ];
+
+    function abrirListaMonedas() {
+        cerrarModales();
+        const container = document.getElementById("rankingListContainer");
+        container.innerHTML = "";
+
+        let listaGlobal = [...nombresMundialesBase, { nombre: "yeison_ae (You)", monedas: monedas, esUser: true }];
+        listaGlobal.sort((a, b) => b.monedas - a.monedas);
+        let top10 = listaGlobal.slice(0, 10);
+
+        top10.forEach((item, index) => {
+            let div = document.createElement("div");
+            div.classList.add("ranking-item");
+            if (item.esUser) div.classList.add("is-user");
+
+            let medalla = index === 0 ? "🥇 " : (index === 1 ? "🥈 " : (index === 2 ? "🥉 " : `${index + 1}. `));
+            div.innerHTML = `<span>${medalla}<strong>${item.nombre}</strong></span> <span style="color: #facc15;">🪙 ${item.monedas}</span>`;
+            container.appendChild(div);
+        });
+
+        document.getElementById("modalListaMonedas").style.display = "flex";
+    }
+
+    let ultimoToqueMonedas = 0;
+    document.getElementById("btnMonedasSecreto").addEventListener("click", () => {
+        let ahora = performance.now();
+        if (ahora - ultimoToqueMonedas < 400 && ahora - ultimoToqueMonedas > 0) {
+            abrirLoginSecreto();
+            ultimoToqueMonedas = 0;
+        } else {
+            ultimoToqueMonedas = ahora;
+        }
+    });
+
+    function abrirLoginSecreto() {
+        cerrarModales();
+        document.getElementById("inputUsername").value = "";
+        document.getElementById("inputPassword").value = "";
+        document.getElementById("modalLoginSecreto").style.display = "flex";
+    }
+
+    function verificarLoginAdmin() {
+        let user = document.getElementById("inputUsername").value.trim();
+        let pass = document.getElementById("inputPassword").value.trim();
+        if (user === "yeison_ae" && pass === "2010") {
+            cerrarModales();
+            document.getElementById("modalPanelAdmin").style.display = "flex";
+            mostrarToast("Access granted, Creator!");
+        } else {
+            alert("Incorrect credentials.");
+        }
+    }
+
+    function darMonedasExtra() {
+        monedas += 1000;
+        localStorage.setItem("escape_monedas", monedas);
+        txtMonedas.innerText = monedas;
+        mostrarToast("+1,000 coins added!");
+    }
+
+    function desbloquearTodosNiveles() {
+        nivelMaxDesbloqueado = 50;
+        localStorage.setItem("escape_max_nivel", 50);
+        construirMenu();
+        mostrarToast("50 levels unlocked!");
+    }
+
+    function desbloquearTodoTienda() {
+        formasDesbloqueadas = listaFormas.map(f => f.id);
+        rastrosDesbloqueadas = listaRastros.map(r => r.id);
+        localStorage.setItem("escape_formas_desbloqueadas", JSON.stringify(formasDesbloqueadas));
+        localStorage.setItem("escape_rastros_desbloqueadas", JSON.stringify(rastrosDesbloqueadas));
+        mostrarToast("Shop unlocked!");
+    }
+
+    let juegoActivo = false;
+    let tiempoRestante = 5;
+    let temporizadorIntervalo;
+    let zonaActualSize = 360;
+    let zonaMinSize = 250;
+    let esNivelDecreciente = false;
+    let rgbHue = 0;
+    let ultimoTiempoFrame = 0;
+
+    // Jugador optimizado: OFFSET TÁCTIL MÁS ALEJADO (95px) para ver perfectamente hacia dónde vas
+    let player = { 
+        x: 180, 
+        y: 180, 
+        targetX: 180, 
+        targetY: 180, 
+        radius: 13, 
+        trail: [] 
+    };
+    
+    let pelotasRojas = [];
+    let arrastrando = false;
+
+    function mostrarToast(msg) {
+        toastEl.innerText = msg;
+        toastEl.classList.add("show");
+        setTimeout(() => toastEl.classList.remove("show"), 2800);
+    }
+
+    function actualizarPosicionDestino(cx, cy) {
+        if (!juegoActivo) return;
+        const rect = canvas.getBoundingClientRect();
+        
+        // Offset ampliado a 95px para separar la pelota notablemente del dedo
+        const offsetYTouch = 95; 
+
+        player.targetX = cx - rect.left;
+        player.targetY = (cy - rect.top) - offsetYTouch;
+
+        let margen = (canvas.width - zonaActualSize) / 2 + player.radius;
+        let limiteMax = canvas.width - ((canvas.width - zonaActualSize) / 2) - player.radius;
+        
+        player.targetX = Math.max(margen, Math.min(limiteMax, player.targetX));
+        player.targetY = Math.max(margen, Math.min(limiteMax, player.targetY));
+    }
+
+    canvas.addEventListener("mousedown", e => {
+        if (!juegoActivo) return;
+        arrastrando = true;
+        actualizarPosicionDestino(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", e => {
+        if (arrastrando) actualizarPosicionDestino(e.clientX, e.clientY);
+    }, { passive: true });
+    window.addEventListener("mouseup", () => { arrastrando = false; });
+    
+    canvas.addEventListener("touchstart", e => {
+        if (!juegoActivo) return;
+        arrastrando = true;
+        actualizarPosicionDestino(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener("touchmove", e => {
+        if (arrastrando) actualizarPosicionDestino(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    window.addEventListener("touchend", () => { arrastrando = false; });
+
+    function construirMenu() {
+        gridNiveles.innerHTML = "";
+        let fragment = document.createDocumentFragment();
+        for (let i = 1; i <= 50; i++) {
+            const btn = document.createElement("button");
+            btn.classList.add("nivel-btn");
+            if (i <= nivelMaxDesbloqueado) {
+                btn.innerText = i;
+                btn.onclick = () => iniciarCuentaRegresiva(i);
+            } else {
+                btn.innerText = "🔒";
+                btn.classList.add("bloqueado");
+            }
+            fragment.appendChild(btn);
+        }
+        gridNiveles.appendChild(fragment);
+    }
+
+    function reiniciarProgreso() {
+        if (confirm("Reset all level progress? (Only level 1 will remain unlocked)")) {
+            localStorage.removeItem("escape_max_nivel");
+            nivelMaxDesbloqueado = 1;
+            construirMenu();
+        }
+    }
+
+    function iniciarCuentaRegresiva(num) {
+        nivelActual = num;
+        cerrarModales();
+        menuScreen.style.display = "none";
+        gameScreen.style.display = "flex";
+        tituloNivel.innerText = "Level " + nivelActual;
+        
+        txtRojas.innerText = calcularCantidadPelotas(nivelActual);
+        txtTiempo.innerText = "...";
+        
+        player.x = canvas.width / 2;
+        player.y = canvas.height / 2;
+        player.targetX = canvas.width / 2;
+        player.targetY = canvas.height / 2;
+        player.trail = [];
+
+        esNivelDecreciente = (nivelActual >= 46);
+        zonaActualSize = 360;
+        generarEnemigasParaNivel(nivelActual);
+
+        juegoActivo = false;
+        let cuenta = 3;
+
+        function dibujarBase() {
+            ctx.fillStyle = "#020617";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            dibujarElementosJuego();
+            ctx.fillStyle = "rgba(2, 6, 23, 0.75)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#38bdf8";
+            ctx.font = "bold 50px sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(cuenta > 0 ? cuenta : "GO!", canvas.width / 2, canvas.height / 2);
+            ctx.textBaseline = "alphabetic";
+        }
+
+        dibujarBase();
+        let timerCuenta = setInterval(() => {
+            cuenta--;
+            if (cuenta >= 0) {
+                dibujarBase();
+            } else {
+                clearInterval(timerCuenta);
+                arrancarJuegoReal();
+            }
+        }, 1000);
+    }
+
+    function calcularCantidadPelotas(nivel) {
+        return 1 + Math.floor((nivel - 1) / 5); 
+    }
+
+    function generarEnemigasParaNivel(nivel) {
+        let cantidad = calcularCantidadPelotas(nivel);
+        let velocidad = 1.45 + (nivel * 0.055); 
+        if (velocidad > 3.4) velocidad = 3.4;
+
+        let bloquesDe5 = Math.floor((nivel - 1) / 5);
+        tiempoRestante = 5 + (bloquesDe5 * 1.2);
+        txtTiempo.innerText = (Number.isInteger(tiempoRestante) ? tiempoRestante : tiempoRestante.toFixed(1)) + "s";
+
+        pelotasRojas = [];
+        for (let i = 0; i < cantidad; i++) {
+            let radius = 12 + Math.random() * 3, x, y;
+            let esq = i % 4;
+            x = (esq % 2 === 0) ? radius + 15 : canvas.width - radius - 15;
+            y = (esq < 2) ? radius + 15 : canvas.height - radius - 15;
+            let ang = Math.random() * Math.PI * 2;
+            pelotasRojas.push({ x, y, radius, dx: Math.cos(ang) * velocidad, dy: Math.sin(ang) * velocidad, trail: [] });
+        }
+    }
+
+    function arrancarJuegoReal() {
+        juegoActivo = true;
+        ultimoTiempoFrame = performance.now();
+        clearInterval(temporizadorIntervalo);
+        temporizadorIntervalo = setInterval(() => {
+            if (!juegoActivo) return;
+            tiempoRestante = parseFloat((tiempoRestante - 1).toFixed(1));
+            if (tiempoRestante <= 0) {
+                tiempoRestante = 0;
+                txtTiempo.innerText = "0s";
+                ganarNivel();
+            } else {
+                txtTiempo.innerText = (Number.isInteger(tiempoRestante) ? tiempoRestante : tiempoRestante.toFixed(1)) + "s";
+            }
+        }, 1000);
+        requestAnimationFrame(loop);
+    }
+
+    // --- BUCLE OPTIMIZADO A 60 FPS ESTABLES CON DELTA TIME ---
+    function loop(tiempoActual) {
+        if (!juegoActivo) return;
+
+        let deltaTime = (tiempoActual - ultimoTiempoFrame) / 1000;
+        if (deltaTime > 0.1) deltaTime = 0.016; // Prevenir saltos bruscos si la pestaña pierde foco
+        ultimoTiempoFrame = tiempoActual;
+
+        actualizar(deltaTime);
+        dibujarElementosJuego();
+
+        requestAnimationFrame(loop);
+    }
+
+    function actualizar(dt) {
+        rgbHue = (rgbHue + 0.6) % 360;
+        if (esNivelDecreciente && zonaActualSize > zonaMinSize) zonaActualSize -= 0.05 * (dt * 60);
+
+        // Movimiento ultra fluido y responsivo independiente del rendimiento
+        const lerpFactor = 0.42;
+        player.x += (player.targetX - player.x) * lerpFactor;
+        player.y += (player.targetY - player.y) * lerpFactor;
+
+        let margen = (canvas.width - zonaActualSize) / 2;
+        if (player.x < margen + player.radius) player.x = margen + player.radius;
+        if (player.x > canvas.width - margen - player.radius) player.x = canvas.width - margen - player.radius;
+        if (player.y < margen + player.radius) player.y = margen + player.radius;
+        if (player.y > canvas.height - margen - player.radius) player.y = canvas.height - margen - player.radius;
+
+        player.trail.push({ x: player.x, y: player.y });
+        if (player.trail.length > 12) player.trail.shift();
+
+        let factorVelocidad = dt * 60;
+        pelotasRojas.forEach(r => {
+            r.x += r.dx * factorVelocidad; 
+            r.y += r.dy * factorVelocidad;
+
+            if (r.x < margen + r.radius) { r.x = margen + r.radius; r.dx *= -1; }
+            if (r.x > canvas.width - margen - r.radius) { r.x = canvas.width - margen - r.radius; r.dx *= -1; }
+            if (r.y < margen + r.radius) { r.y = margen + r.radius; r.dy *= -1; }
+            if (r.y > canvas.height - margen - r.radius) { r.y = canvas.height - margen - r.radius; r.dy *= -1; }
+
+            r.trail.push({ x: r.x, y: r.y });
+            if (r.trail.length > 10) r.trail.shift();
+
+            if (Math.hypot(player.x - r.x, player.y - r.y) < player.radius + r.radius) gameOver();
+        });
+
+        for (let i = 0; i < pelotasRojas.length; i++) {
+            for (let j = i + 1; j < pelotasRojas.length; j++) {
+                let p1 = pelotasRojas[i], p2 = pelotasRojas[j];
+                let dx = p2.x - p1.x, dy = p2.y - p1.y, dist = Math.hypot(dx, dy), minD = p1.radius + p2.radius;
+                if (dist < minD) {
+                    let overlap = minD - dist, nx = dx / dist, ny = dy / dist;
+                    p1.x -= nx * overlap * 0.5; p1.y -= ny * overlap * 0.5;
+                    p2.x += nx * overlap * 0.5; p2.y += ny * overlap * 0.5;
+                    let kx = p1.dx - p2.dx, ky = p1.dy - p2.dy, p = (nx * kx + ny * ky);
+                    p1.dx -= p * nx; p1.dy -= p * ny;
+                    p2.dx += p * nx; p2.dy += p * ny;
+                }
+            }
+        }
+    }
+
+    function dibujarForma(ctx, x, y, radius, forma, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        if (forma === "cuadrado") {
+            ctx.rect(x - radius, y - radius, radius * 2, radius * 2);
+            ctx.fill();
+        } else if (forma === "triangulo") {
+            ctx.moveTo(x, y - radius * 1.3);
+            ctx.lineTo(x - radius * 1.2, y + radius);
+            ctx.lineTo(x + radius * 1.2, y + radius);
+            ctx.closePath();
+            ctx.fill();
+        } else if (forma === "estrella") {
+            let spikes = 5, rot = Math.PI / 2 * 3, step = Math.PI / spikes;
+            let outer = radius * 1.2, inner = radius * 0.5;
+            ctx.moveTo(x, y - outer);
+            for (let i = 0; i < spikes; i++) {
+                ctx.lineTo(x + Math.cos(rot) * outer, y + Math.sin(rot) * outer); rot += step;
+                ctx.lineTo(x + Math.cos(rot) * inner, y + Math.sin(rot) * inner); rot += step;
+            }
+            ctx.lineTo(x, y - outer); ctx.closePath(); ctx.fill();
+        } else if (forma === "hexágono") {
+            for (let i = 0; i < 6; i++) {
+                let ang = (i * 2 * Math.PI) / 6;
+                let cx = x + radius * Math.cos(ang), cy = y + radius * Math.sin(ang);
+                if (i === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+            }
+            ctx.closePath(); ctx.fill();
+        } else {
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function dibujarElementosJuego() {
+        ctx.fillStyle = "#020617";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        let margen = (canvas.width - zonaActualSize) / 2;
+        let c1 = `hsl(${rgbHue}, 80%, 50%)`, c2 = `hsl(${(rgbHue + 120) % 360}, 80%, 50%)`;
+        let grad = ctx.createLinearGradient(margen, margen, margen + zonaActualSize, margen + zonaActualSize);
+        grad.addColorStop(0, c1); grad.addColorStop(1, c2);
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(margen, margen, zonaActualSize, zonaActualSize);
+
+        // --- RASTRO DEL JUGADOR ---
+        if (rastroActual !== "normal") {
+            player.trail.forEach((t, idx) => {
+                let alpha = (idx / player.trail.length) * 0.4;
+                if (rastroActual === "polvo_espacial") {
+                    ctx.fillStyle = `rgba(186, 230, 253, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, player.radius * 0.6, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    let colorRastro = colorJugador;
+                    if (rastroActual === "fuego") colorRastro = "#ff5500";
+                    if (rastroActual === "neon_morado") colorRastro = "#a855f7";
+                    if (rastroActual === "verde_toxico") colorRastro = "#22c55e";
+                    if (rastroActual === "rainbow") colorRastro = `hsl(${(idx * 25) % 360}, 100%, 50%)`;
+
+                    ctx.fillStyle = hexToRgba(colorRastro, alpha);
+                    ctx.beginPath();
+                    ctx.arc(t.x, t.y, player.radius * 0.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+
+        // --- RASTRO DE LAS ENEMIGAS ---
+        pelotasRojas.forEach(r => {
+            r.trail.forEach((t, idx) => {
+                let alphaEnemiga = (idx / r.trail.length) * 0.25;
+                ctx.fillStyle = hexToRgba(colorEnemigas, alphaEnemiga);
+                ctx.beginPath();
+                ctx.arc(t.x, t.y, r.radius * 0.5, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        });
+
+        // Dibujar Jugador
+        dibujarForma(ctx, player.x, player.y, player.radius, formaJugador, colorJugador);
+
+        // Dibujar Enemigas
+        pelotasRojas.forEach(r => {
+            ctx.fillStyle = colorEnemigas;
+            ctx.beginPath(); ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2); ctx.fill();
+            
+            ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
+            ctx.beginPath(); ctx.arc(r.x - r.radius * 0.3, r.y - r.radius * 0.3, r.radius * 0.25, 0, Math.PI * 2); ctx.fill();
+        });
+    }
+
+    function hexToRgba(hex, alpha) {
+        if (hex.startsWith('hsl')) return `hsla(${hex.replace('hsl(', '').replace(')', '')}, ${alpha})`;
+        let c = hex.replace('#', '');
+        if (c.length === 3) c = c.split().map(x => x + x).join('');
+        let num = parseInt(c, 16);
+        return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+    }
+
+    function ganarNivel() {
+        juegoActivo = false; arrastrando = false;
+        clearInterval(temporizadorIntervalo);
+        monedas += 100;
+        localStorage.setItem("escape_monedas", monedas);
+        txtMonedas.innerText = monedas;
+
+        if (nivelActual === nivelMaxDesbloqueado && nivelMaxDesbloqueado < 50) {
+            nivelMaxDesbloqueado++;
+            localStorage.setItem("escape_max_nivel", nivelMaxDesbloqueado);
+        }
+        document.getElementById("txtPremioNivel").innerText = `Level ${nivelActual} completed! +100 🪙`;
+        document.getElementById("modalVictoria").style.display = "flex";
+    }
+
+    function gameOver() {
+        juegoActivo = false; arrastrando = false;
+        clearInterval(temporizadorIntervalo);
+        document.getElementById("modalDerrota").style.display = "flex";
+    }
+
+    function reiniciarNivelActual() { cerrarModales(); iniciarCuentaRegresiva(nivelActual); }
+    function siguienteNivel() {
+        cerrarModales();
+        if (nivelActual < 50) iniciarCuentaRegresiva(nivelActual + 1);
+        else { alert("You completed all levels!"); volverAlMenu(); }
+    }
+
+    function volverAlMenu() {
+        juegoActivo = false; arrastrando = false;
+        clearInterval(temporizadorIntervalo);
+        cerrarModales();
+        gameScreen.style.display = "none";
+        menuScreen.style.display = "flex";
+        construirMenu();
+    }
+
+    function cerrarModales() { document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none'); }
+    function abrirPanelAjustes() { cerrarModales(); document.getElementById("modalAjustes").style.display = "flex"; }
+    
+    function abrirSubPanel(tipo) {
+        cerrarModales();
+        if (tipo === 'color') document.getElementById("modalColor").style.display = "flex";
+        if (tipo === 'problema') { document.getElementById("txtAreaProblema").value = ""; document.getElementById("modalProblema").style.display = "flex"; }
+        if (tipo === 'bug') { document.getElementById("txtAreaBug").value = ""; document.getElementById("modalBug").style.display = "flex"; }
+        if (tipo === 'experiencia') { document.getElementById("txtAreaExperiencia").value = ""; document.getElementById("modalExperiencia").style.display = "flex"; }
+    }
+
+    function seleccionarColorRapido(hex) { document.getElementById("pickerColorRojas").value = hex; }
+    function restablecerColor() {
+        colorEnemigas = "#ff2244";
+        localStorage.setItem("escape_color_rojas", colorEnemigas);
+        document.getElementById("pickerColorRojas").value = colorEnemigas;
+        mostrarToast("Color reset.");
+    }
+    function aceptarColor() {
+        colorEnemigas = document.getElementById("pickerColorRojas").value;
+        localStorage.setItem("escape_color_rojas", colorEnemigas);
+        cerrarModales();
+        mostrarToast("Color updated.");
+    }
+
+    function enviarReporteProblema() { cerrarModales(); mostrarToast("Report sent to creator!"); }
+    function enviarReporteBug() { cerrarModales(); mostrarToast("Bug successfully reported!"); }
+    function enviarExperiencia() { cerrarModales(); mostrarToast("Thanks for your feedback!"); }
+
+    function abrirPanelTienda() {
+        cerrarModales();
+        cambiarPestanaTienda('formas');
+        document.getElementById("modalTienda").style.display = "flex";
+    }
+
+    function cambiarPestanaTienda(pestana) {
+        const btnFormas = document.getElementById("btnTabFormas");
+        const btnRastros = document.getElementById("btnTabRastros");
+        const secFormas = document.getElementById("seccionFormas");
+        const secRastros = document.getElementById("seccionRastros");
+
+        if (pestana === 'formas') {
+            btnFormas.classList.add("active"); btnRastros.classList.remove("active");
+            secFormas.style.display = "block"; secRastros.style.display = "none";
+            construirTiendaFormas();
+        } else {
+            btnRastros.classList.add("active"); btnFormas.classList.remove("active");
+            secRastros.style.display = "block"; secFormas.style.display = "none";
+            construirTiendaRastros();
+        }
+    }
+
+    function cambiarColorJugador(hex) {
+        colorJugador = hex;
+        localStorage.setItem("escape_color_jugador", colorJugador);
+    }
+
+    function construirTiendaFormas() {
+        const grid = document.getElementById("gridFormas");
+        grid.innerHTML = "";
+        document.getElementById("pickerColorJugador").value = colorJugador;
+        let fragment = document.createDocumentFragment();
+
+        listaFormas.forEach(f => {
+            const item = document.createElement("div");
+            item.classList.add("shape-item");
+            let desbloqueada = formasDesbloqueadas.includes(f.id);
+            let seleccionada = formaJugador === f.id;
+
+            if (desbloqueada) item.classList.add("unlocked");
+            if (seleccionada) item.classList.add("selected");
+
+            let textoEstado = desbloqueada ? (seleccionada ? "✨ Equipped" : "Use") : "🔒 1500 🪙";
+            item.innerHTML = `<strong>${f.nombre}</strong><br><span style="font-size:11px; color:${desbloqueada ? '#38bdf8' : '#facc15'}">${textoEstado}</span>`;
+
+            item.onclick = () => {
+                if (desbloqueada) {
+                    formaJugador = f.id;
+                    localStorage.setItem("escape_forma_jugador", formaJugador);
+                    construirTiendaFormas();
+                    mostrarToast(`Equipped: ${f.nombre}`);
+                } else if (monedas >= 1500) {
+                    if (confirm(`Buy ${f.nombre} for 1500 coins?`)) {
+                        monedas -= 1500; txtMonedas.innerText = monedas;
+                        localStorage.setItem("escape_monedas", monedas);
+                        formasDesbloqueadas.push(f.id);
+                        localStorage.setItem("escape_formas_desbloqueadas", JSON.stringify(formasDesbloqueadas));
+                        formaJugador = f.id;
+                        localStorage.setItem("escape_forma_jugador", formaJugador);
+                        construirTiendaFormas();
+                        mostrarToast(`Purchased: ${f.nombre}!`);
+                    }
+                } else {
+                    alert("Not enough coins (1500 🪙).");
+                }
+            };
+            fragment.appendChild(item);
+        });
+        grid.appendChild(fragment);
+    }
+
+    function construirTiendaRastros() {
+        const grid = document.getElementById("gridRastros");
+        grid.innerHTML = "";
+        let fragment = document.createDocumentFragment();
+
+        listaRastros.forEach(r => {
+            const item = document.createElement("div");
+            item.classList.add("shape-item");
+            let desbloqueada = rastrosDesbloqueadas.includes(r.id);
+            let seleccionada = rastroActual === r.id;
+
+            if (desbloqueada) item.classList.add("unlocked");
+            if (seleccionada) item.classList.add("selected");
+
+            let precioTexto = r.precio === 0 ? "Free" : `${r.precio} 🪙`;
+            let textoEstado = desbloqueada ? (seleccionada ? "✨ Equipped" : "Use") : `🔒 ${precioTexto}`;
+            item.innerHTML = `<strong>${r.nombre}</strong><br><span style="font-size:11px; color:${desbloqueada ? '#38bdf8' : '#facc15'}">${textoEstado}</span>`;
+
+            item.onclick = () => {
+                if (desbloqueada) {
+                    rastroActual = r.id;
+                    localStorage.setItem("escape_rastro_actual", rastroActual);
+                    construirTiendaRastros();
+                    mostrarToast(`Trail equipped: ${r.nombre}`);
+                } else if (monedas >= r.precio) {
+                    if (confirm(`Buy ${r.nombre} for ${r.precio} coins?`)) {
+                        monedas -= r.precio; txtMonedas.innerText = monedas;
+                        localStorage.setItem("escape_monedas", monedas);
+                        rastrosDesbloqueadas.push(r.id);
+                        localStorage.setItem("escape_rastros_desbloqueadas", JSON.stringify(rastrosDesbloqueadas));
+                        rastroActual = r.id;
+                        localStorage.setItem("escape_rastro_actual", rastroActual);
+                        construirTiendaRastros();
+                        mostrarToast(`Purchased: ${r.nombre}!`);
+                    }
+                } else {
+                    alert(`Not enough coins (${r.precio} 🪙).`);
+                }
+            };
+            fragment.appendChild(item);
+        });
+        grid.appendChild(fragment);
+    }
+
+    construirMenu();
+</script>
+
+</body>
+</html>
